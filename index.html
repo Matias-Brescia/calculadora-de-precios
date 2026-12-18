@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Calculadora de precios</title>
+<meta name="claude:search" content="Calculadora de precios de edición de video de Matias Brescia. Una pantalla muestra el total en dólares y un teclado por pasos permite elegir formato y plan, cantidad de videos y duración del material, extras opcionales y forma de pago. Se ve como una calculadora con teclas y una cinta de recibo con el detalle, y permite enviar la cotización por WhatsApp. También se conoce como cotizador o presupuesto de edición.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  /* Layout: cuerpo de calculadora (pantalla + pasos + teclas) a la izquierda y cinta de recibo a la derecha. En celular se apilan. */
+  --bg: #E7ECEF;
+  --body: #F6F8F9;
+  --key: #FFFFFF;
+  --key-edge: #C3CED5;
+  --ink: #12202A;
+  --muted: #55666F;
+  --line: #D3DCE2;
+  --accent: #00707A;
+  --on-accent: #FFFFFF;
+  --accent-soft: #D9EEF0;
+  --note: #7F4B00;
+  --note-soft: #FAEFD9;
+  --lcd-bg: #10222A;
+  --lcd-ink: #9BF0F5;
+  --lcd-dim: #7CAEB5;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A1116;
+    --body: #131D25;
+    --key: #1C2A35;
+    --key-edge: #070C10;
+    --ink: #E6EDF2;
+    --muted: #93A5B1;
+    --line: #263541;
+    --accent: #47C2CB;
+    --on-accent: #05181B;
+    --accent-soft: #123039;
+    --note: #E8B866;
+    --note-soft: #2E2412;
+    --lcd-bg: #070F13;
+    --lcd-ink: #8DEAF0;
+    --lcd-dim: #6FA3AA;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A1116;
+  --body: #131D25;
+  --key: #1C2A35;
+  --key-edge: #070C10;
+  --ink: #E6EDF2;
+  --muted: #93A5B1;
+  --line: #263541;
+  --accent: #47C2CB;
+  --on-accent: #05181B;
+  --accent-soft: #123039;
+  --note: #E8B866;
+  --note-soft: #2E2412;
+  --lcd-bg: #070F13;
+  --lcd-ink: #8DEAF0;
+  --lcd-dim: #6FA3AA;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-body);
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.eyebrow { margin: 0; font: 500 .75rem/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 8px 0 18px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
+
+.calc {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--body);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .45);
+}
+
+.display { padding: 14px 16px 12px; border-radius: 12px; background: var(--lcd-bg); color: var(--lcd-ink); }
+.d-top { display: flex; justify-content: space-between; gap: 8px; font: 500 .6875rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lcd-dim); }
+.d-total { margin: 10px 0 4px; text-align: right; font: 700 clamp(2.5rem, 11vw, 3.5rem)/1.05 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.d-tape { min-height: 1.3em; text-align: right; font: 400 .8125rem/1.3 var(--font-mono); color: var(--lcd-dim); overflow-wrap: anywhere; }
+.d-sol { min-height: 1.3em; text-align: right; font: 500 .8125rem/1.3 var(--font-mono); color: var(--lcd-ink); }
+
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tab {
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 3px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: 500 .6875rem/1.2 var(--font-mono);
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.tab b { display: block; font-size: .875rem; }
+.tab[aria-current="step"] { border-bottom-color: var(--accent); color: var(--ink); }
+.tab.done { color: var(--accent); }
+
+.hint { min-height: 3.2em; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); font-size: .875rem; line-height: 1.4; }
+
+.cap { margin: 6px 0 -2px; font: 500 .6875rem/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pad { display: grid; gap: 10px; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; }
+
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 8px 6px;
+  border: 1px solid var(--key-edge);
+  border-radius: 10px;
+  background: var(--key);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--key-edge);
+  font: 600 .9375rem/1.2 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.key:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-edge); }
+.key .k2 { font: 400 .75rem/1.25 var(--font-mono); color: var(--muted); }
+.key .big { font: 700 1.5rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.grid[style*="--cols:3"] .key { padding-inline: 4px; }
+.grid[style*="--cols:3"] .key .k1 { font-size: .8125rem; }
+.grid[style*="--cols:3"] .key .k1.big { font-size: 1.5rem; }
+.key.digit { min-height: 52px; font: 600 1.375rem var(--font-mono); }
+.key.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 0 var(--accent), inset 0 0 0 1px var(--accent); }
+.key.accent { border-color: transparent; background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.key.accent .k2 { color: var(--on-accent); opacity: .85; }
+.key.ghost { background: transparent; box-shadow: none; border-color: var(--line); color: var(--muted); }
+.key:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.key:focus-visible, .tab:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.badge {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 .625rem/1.3 var(--font-mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.navrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.navrow .only { grid-column: 1 / -1; }
+.stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 10px; align-items: stretch; }
+.stepper .val { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--lcd-bg); color: var(--lcd-ink); font: 700 1.25rem var(--font-mono); }
+
+.status { min-height: 1.3em; margin: 0; font-size: .8125rem; color: var(--muted); }
+details { font-size: .875rem; }
+summary { cursor: pointer; color: var(--muted); }
+textarea { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--key); color: var(--ink); font: 400 .75rem/1.5 var(--font-mono); resize: vertical; }
+.fld label { display: block; margin-bottom: 6px; font-size: .8125rem; color: var(--muted); }
+.fld input, .fld textarea { width: 100%; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--key); color: var(--ink); font: 400 1rem/1.4 var(--font-body); resize: vertical; }
+.fld input.mono { font: 500 1rem var(--font-mono); }
+
+.ticket {
+  position: sticky;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  min-width: 0;
+  padding: 20px 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 4px 4px 14px 14px;
+  background: var(--body);
+  font-family: var(--font-mono);
+}
+.ticket h2 { margin: 6px 0 0; font: 700 1rem var(--font-mono); letter-spacing: .02em; }
+.ticket ul { display: grid; gap: 8px; margin: 14px 0; padding: 14px 0; border-block: 1px dashed var(--line); list-style: none; }
+.ticket li { display: flex; justify-content: space-between; gap: 12px; font-size: .8125rem; }
+.ticket li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ticket .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ticket .neg { color: var(--accent); }
+.ticket dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: .8125rem; }
+.ticket dt { color: var(--muted); }
+.ticket dd { margin: 0; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--note-soft); color: var(--note); font: 400 .8125rem/1.4 var(--font-body); }
+.fine { margin: 20px 0 0; font-size: .8125rem; color: var(--muted); max-width: 70ch; }
+
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .ticket { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .key { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <p class="eyebrow">Matias Brescia · edición de video</p>
+  <h1>Calculadora de precios</h1>
+
+  <div class="layout">
+    <section class="calc" aria-label="Calculadora">
+      <div class="display" aria-live="polite">
+        <div class="d-top"><span id="d-label">Total estimado</span><span>USD</span></div>
+        <div class="d-total" id="d-total">$0.00</div>
+        <div class="d-tape" id="d-tape"></div>
+        <div class="d-sol" id="d-sol"></div>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Pasos"></nav>
+      <p class="hint" id="hint"></p>
+      <div class="pad" id="pad"></div>
+      <div class="navrow" id="nav"></div>
+    </section>
+
+    <aside class="ticket" aria-labelledby="t-h">
+      <p class="eyebrow">Cinta</p>
+      <h2 id="t-h">DETALLE DEL ESTIMADO</h2>
+      <ul id="t-lines"></ul>
+      <dl>
+        <dt>Pago</dt><dd id="t-pay"></dd>
+        <dt>Entrega</dt><dd id="t-days"></dd>
+      </dl>
+      <div id="t-notes"></div>
+    </aside>
+  </div>
+
+  <p class="fine" id="fine"></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+  var money = function (n) { return '$' + r2(n).toFixed(2); };
+  var neg = function (n) { return '−' + money(Math.abs(n)); };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+
+  /* ============================================================
+     PRECIOS Y TEXTOS: cambia las tarifas solo en este bloque.
+     Todo el resto de la página se calcula a partir de aquí.
+     ============================================================ */
+  var P = {
+    whatsapp: '51965458805',          // número con código de país, sin + ni espacios
+    nombreCorto: 'Matias',
+    pagoCompletoPct: 5,               // % de descuento por pagar todo adelantado
+    rapidaPct: 30,                    // entrega rápida: % del precio del plan
+    rapidaMin: 2,                     // entrega rápida: mínimo por video (USD)
+    asesoria: 5,                      // asesoría de contenido por video (USD)
+    revisionExtra: 5,                 // cada revisión adicional (USD)
+    revisionesIncluidas: 2,
+    paquetes: [                       // paquete mensual, de mayor a menor
+      { desde: 20, pct: 20 },
+      { desde: 12, pct: 15 },
+      { desde: 8, pct: 10 }
+    ],
+    formatos: {
+      vertical: {
+        label: 'Vertical',
+        sub: 'TikTok · Reels · Shorts',
+        recomendado: 'intermedio',
+        plans: [
+          { id: 'basico', name: 'Básico', price: 5, days: '2-3 días', desc: 'Recorte, ajuste de encuadre y subtítulos automáticos simples.' },
+          { id: 'intermedio', name: 'Intermedio', price: 10, days: '3-4 días', desc: 'Todo lo del Básico + zoom, música, efectos de sonido, transiciones simples y corrección de color básica.' },
+          { id: 'completo', name: 'Completo', price: 15, days: '4-5 días', desc: 'Todo lo del Intermedio + imágenes extra (memes, gráficos), subtítulos animados, portada y ajuste para la plataforma.' }
+        ],
+        extras: [
+          { id: 'v-color', k: 'Color avanzado', name: 'Corrección de color avanzada', p: 2 },
+          { id: 'v-subs', k: 'Subtítulos propios', name: 'Subtítulos personalizados', p: 3 },
+          { id: 'v-anim', k: 'Animaciones simples', name: 'Animaciones sencillas', p: 3 },
+          { id: 'v-gfx', k: 'Gráficos propios', name: 'Gráficos personalizados', p: 5 },
+          { id: 'v-cover', k: 'Portada', name: 'Portada / miniatura', p: 2 },
+          { id: 'v-copy', k: 'Título y hashtags', name: 'Título, descripción y hashtags', p: 2 }
+        ],
+        raw: [0, 6, 12, 18],          // recargo por material en bruto: hasta 15 / 15-30 / 30-60 min / por hora extra
+        ilimitadas: 10                // revisiones ilimitadas, todo el proyecto
+      },
+      horizontal: {
+        label: 'Horizontal',
+        sub: 'YouTube y otros',
+        recomendado: 'avanzado',
+        plans: [
+          { id: 'esencial', name: 'Esencial', price: 20, days: '5-7 días', desc: 'Recorte básico, ajuste de encuadre y subtítulos simples.' },
+          { id: 'avanzado', name: 'Avanzado', price: 30, days: '6-8 días', desc: 'Recorte, música, imágenes, efectos de sonido y corrección de color.' },
+          { id: 'profesional', name: 'Profesional', price: 40, days: '7-10 días', desc: 'Edición completa: transiciones avanzadas, subtítulos detallados, animaciones básicas y ajuste de color.' }
+        ],
+        extras: [
+          { id: 'h-music', k: 'Música pro', name: 'Música de calidad profesional', p: 4 },
+          { id: 'h-trans', k: 'Transiciones', name: 'Transiciones detalladas', p: 4 },
+          { id: 'h-subs', k: 'Subtítulos avanzados', name: 'Subtítulos avanzados', p: 5 }
+        ],
+        raw: [0, 10, 15, 20],
+        ilimitadas: 15
+      }
+    },
+    especiales: [                     // from: 0 significa "a cotizar" (no suma al total)
+      { id: 's-motion', k: 'Motion graphics', name: 'Animaciones personalizadas y motion graphics', from: 12 },
+      { id: 's-multi', k: 'Multicámara', name: 'Edición multicámara', from: 7 },
+      { id: 's-vfx', k: 'Efectos visuales', name: 'Efectos visuales complejos', from: 10 },
+      { id: 's-gfx', k: 'Gráficos avanzados', name: 'Gráficos personalizados avanzados', from: 0 },
+      { id: 's-long', k: 'Videos largos', name: 'Videos largos con edición avanzada', from: 0 },
+      { id: 's-photo', k: 'Retoque de foto', name: 'Retoque fotográfico avanzado', from: 0 }
+    ]
+  };
+  /* ==================== fin del bloque de precios ==================== */
+
+  var FORMATS = P.formatos;
+  var SPECIAL = P.especiales;
+  var RAW = [
+    { tc: '≤ 15 min', name: 'hasta 15 min' },
+    { tc: '15–30 min', name: '15 a 30 min' },
+    { tc: '30–60 min', name: '30 a 60 min' },
+    { tc: '+ 1 hora', name: 'más de 1 hora' }
+  ];
+  var STEPS = ['Plan', 'Cantidad', 'Extras', 'Pago', 'Resumen'];
+  var LAST = STEPS.length;
+  var DEFAULT_HINT = [
+    'Elige el formato y luego el plan. Ya dejé marcado el recomendado. Toca una tecla para ver qué incluye.',
+    'Escribe cuántos videos necesitas y la duración del material sin editar que me envías, por video.',
+    'Este paso es opcional. Si no necesitas nada extra, sigue a Pago.',
+    'Elige cómo quieres pagar.',
+    'Tu estimado está listo. Envíamelo por WhatsApp o cópialo.'
+  ];
+  var minPack = P.paquetes[P.paquetes.length - 1].desde;
+  var packText = P.paquetes.slice().reverse().map(function (p) { return p.desde + ' videos ' + p.pct + '%'; }).join(', ');
+
+  function fresh() {
+    return { step: 1, format: 'vertical', plan: FORMATS.vertical.recomendado, qtyStr: '1', isFresh: true, raw: 0, hours: 2, extras: new Set(), special: new Set(), rapida: false, asesoria: false, ilimitadas: false, monthly: false, pay: 'split', fx: 0, nombre: '', nota: '', hint: '' };
+  }
+  var S = fresh();
+  var lastText = '';
+
+  var fmt = function () { return FORMATS[S.format]; };
+  var plan = function () { return fmt().plans.filter(function (p) { return p.id === S.plan; })[0]; };
+  var qty = function () { return Math.max(1, parseInt(S.qtyStr, 10) || 1); };
+  var tier = function (q) { for (var i = 0; i < P.paquetes.length; i++) { if (q >= P.paquetes[i].desde) return P.paquetes[i].pct; } return 0; };
+  var hrs = function () { return Math.min(24, Math.max(1.5, S.hours)); };
+
+  function key(o) {
+    var pressed = o.on === undefined ? '' : ' aria-pressed="' + (o.on ? 'true' : 'false') + '"';
+    return '<button type="button" class="key' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + '" data-act="' + o.act + '" data-id="' + esc(o.id === undefined ? '' : o.id) + '" data-full="' + esc(o.full || '') + '"' + pressed + (o.dis ? ' disabled' : '') + '>' + (o.badge ? '<span class="badge">' + o.badge + '</span>' : '') + '<span class="' + (o.k1cls || 'k1') + '">' + o.k1 + '</span>' + (o.k2 ? '<span class="k2">' + o.k2 + '</span>' : '') + '</button>';
+  }
+
+  function compute() {
+    var f = fmt(), p = plan(), q = qty(), lines = [];
+    var add = function (label, amt, cls) { lines.push({ label: label, amt: amt, cls: cls || '' }); };
+    add('Plan ' + p.name + ' · ' + q + ' × ' + money(p.price), p.price * q);
+    var pct = S.monthly ? tier(q) : 0;
+    if (pct) add('Paquete mensual (' + pct + '% sobre el plan)', -r2(p.price * q * pct / 100), 'neg');
+    if (S.raw > 0) {
+      var per = S.raw === 3 ? r2(f.raw[3] * hrs()) : f.raw[S.raw];
+      var lab = S.raw === 3 ? 'Material de ' + hrs() + ' h' : 'Material ' + RAW[S.raw].name;
+      add(lab + ' · ' + q + ' × ' + money(per), per * q);
+    }
+    f.extras.forEach(function (e) { if (S.extras.has(e.id)) add(e.name + ' · ' + q + ' × ' + money(e.p), e.p * q); });
+    if (S.asesoria) add('Asesoría de contenido · ' + q + ' × ' + money(P.asesoria), P.asesoria * q);
+    if (S.rapida) { var rp = Math.max(P.rapidaMin, r2(p.price * P.rapidaPct / 100)); add('Entrega rápida · ' + q + ' × ' + money(rp), rp * q); }
+    if (S.ilimitadas) add('Revisiones ilimitadas (todo el proyecto)', f.ilimitadas);
+    var quote = [], special = false;
+    SPECIAL.forEach(function (s) {
+      if (!S.special.has(s.id)) return;
+      special = true;
+      if (s.from) add(s.name + ' (desde) · ' + q + ' × ' + money(s.from), s.from * q);
+      else quote.push(s.name);
+    });
+    var sub = lines.reduce(function (a, l) { return a + l.amt; }, 0);
+    var prepay = S.pay === 'full' && !S.monthly;
+    if (prepay) add('Pago completo por adelantado (' + P.pagoCompletoPct + '%)', -r2(sub * P.pagoCompletoPct / 100), 'neg');
+    var total = r2(lines.reduce(function (a, l) { return a + l.amt; }, 0));
+    return { lines: lines, total: total, quote: quote, special: special, plan: p, prepay: prepay, q: q };
+  }
+
+  function payText(c) {
+    if (S.monthly) return '100% al inicio del mes: ' + money(c.total);
+    if (c.prepay) return '100% al aceptar: ' + money(c.total);
+    var half = r2(c.total / 2);
+    return money(half) + ' al iniciar y ' + money(r2(c.total - half)) + ' al entregar';
+  }
+  var daysText = function (c) { return (S.rapida ? '24-48 horas' : c.plan.days) + ' por video'; };
+
+  function summaryText(c) {
+    var o = [];
+    o.push('Hola ' + P.nombreCorto + ', quiero esta cotización de edición de video:');
+    if (S.nombre.trim()) o.push('Cliente: ' + S.nombre.trim());
+    o.push('Formato: ' + fmt().label + ' · Plan ' + c.plan.name + ' · ' + c.q + (c.q === 1 ? ' video' : ' videos'));
+    o.push('');
+    c.lines.forEach(function (l) { o.push('- ' + l.label + ': ' + (l.amt < 0 ? neg(l.amt) : money(l.amt))); });
+    c.quote.forEach(function (n) { o.push('- ' + n + ': a cotizar'); });
+    o.push('');
+    o.push((c.special ? 'Total desde: ' : 'Total estimado: ') + money(c.total) + ' USD');
+    o.push('Pago: ' + payText(c));
+    o.push('Entrega estándar: ' + daysText(c));
+    if (c.special) o.push('El precio final se confirma después de revisar el material.');
+    o.push(S.ilimitadas ? 'Incluye revisiones ilimitadas.' : 'Cada video incluye ' + P.revisionesIncluidas + ' revisiones; las adicionales cuestan $' + P.revisionExtra + ' cada una.');
+    if (S.nota.trim()) { o.push(''); o.push('Nota: ' + S.nota.trim()); }
+    return o.join('\n');
+  }
+  var waUrl = function () { return 'https://wa.me/' + P.whatsapp + '?text=' + encodeURIComponent(lastText); };
+
+  function padHtml(c) {
+    var f = fmt(), h = '', q = c.q;
+    if (S.step === 1) {
+      h += '<div class="grid" style="--cols:2">' +
+        key({ act: 'fmt', id: 'vertical', k1: FORMATS.vertical.label, k2: FORMATS.vertical.sub, on: S.format === 'vertical', full: 'Formato vertical: TikTok, Reels y Shorts.' }) +
+        key({ act: 'fmt', id: 'horizontal', k1: FORMATS.horizontal.label, k2: FORMATS.horizontal.sub, on: S.format === 'horizontal', full: 'Formato horizontal: YouTube y otras plataformas.' }) + '</div>';
+      h += '<p class="cap">Plan</p><div class="grid" style="--cols:3">' + f.plans.map(function (p) {
+        return key({ act: 'plan', id: p.id, k1: '$' + p.price, k1cls: 'big', k2: p.name, on: S.plan === p.id, badge: p.id === f.recomendado ? 'Recomendado' : '', full: 'Plan ' + p.name + ' · entrega ' + p.days + '. ' + p.desc });
+      }).join('') + '</div>';
+    } else if (S.step === 2) {
+      h += '<p class="cap">Cantidad de videos</p><div class="grid" style="--cols:3">';
+      for (var d = 1; d <= 9; d++) h += key({ act: 'digit', id: d, k1: d, cls: 'digit' });
+      h += key({ act: 'clear', k1: 'C', cls: 'digit ghost', full: 'Borra la cantidad y vuelve a 1.' }) + key({ act: 'digit', id: 0, k1: '0', cls: 'digit' }) + key({ act: 'back', k1: '⌫', cls: 'digit ghost', full: 'Borra el último número.' }) + '</div>';
+      var t = tier(q);
+      h += '<div class="grid" style="--cols:1">' + key({ act: 'monthly', k1: 'Paquete mensual', k2: q < minPack ? 'Desde ' + minPack + ' videos al mes, con descuento' : (t + '% de descuento sobre el plan · pago adelantado'), on: S.monthly, dis: q < minPack, full: 'Paquete mensual: ' + packText + ' de descuento sobre el precio del plan. Se paga por adelantado al inicio del mes.' }) + '</div>';
+      h += '<p class="cap">Material en bruto, por video</p><div class="grid" style="--cols:2">' + RAW.map(function (r, i) {
+        var price = i === 0 ? 'Incluido' : (i === 3 ? '+$' + f.raw[3] + ' por hora' : '+$' + f.raw[i] + ' por video');
+        return key({ act: 'raw', id: i, k1: r.tc, k2: price, on: S.raw === i, full: 'Material sin editar ' + r.name + ': ' + (i === 0 ? 'incluido en el plan.' : price + '.') });
+      }).join('') + '</div>';
+      if (S.raw === 3) {
+        h += '<p class="cap">Horas de material por video</p><div class="stepper">' +
+          key({ act: 'hminus', k1: '−', cls: 'digit', full: 'Una hora menos (mínimo 1.5 h).' }) + '<div class="val">' + hrs() + ' h</div>' + key({ act: 'hplus', k1: '+', cls: 'digit', full: 'Una hora más.' }) + '</div>';
+      }
+    } else if (S.step === 3) {
+      h += '<p class="cap">Opcional · extras ' + f.label.toLowerCase() + '</p><div class="grid" style="--cols:3">' + f.extras.map(function (e) {
+        return key({ act: 'extra', id: e.id, k1: e.k, k2: '+$' + e.p, on: S.extras.has(e.id), full: e.name + ': +$' + e.p + ' por video.' });
+      }).join('') + '</div>';
+      h += '<p class="cap">Opcional · servicios adicionales</p><div class="grid" style="--cols:3">' +
+        key({ act: 'svc', id: 'rapida', k1: 'Entrega rápida', k2: '+' + P.rapidaPct + '%', on: S.rapida, full: 'Entrega rápida (24-48 horas): +' + P.rapidaPct + '% del precio del plan, mínimo +$' + P.rapidaMin + ' por video.' }) +
+        key({ act: 'svc', id: 'asesoria', k1: 'Asesoría', k2: '+$' + P.asesoria, on: S.asesoria, full: 'Asesoría de contenido (ideas y guion): +$' + P.asesoria + ' por video.' }) +
+        key({ act: 'svc', id: 'ilimitadas', k1: 'Revisiones ∞', k2: '+$' + f.ilimitadas, on: S.ilimitadas, full: 'Revisiones ilimitadas para todo el proyecto: +$' + f.ilimitadas + '. Sin esto, cada video incluye ' + P.revisionesIncluidas + ' revisiones.' }) + '</div>';
+      h += '<p class="cap">Opcional · proyectos especiales</p><div class="grid" style="--cols:3">' + SPECIAL.map(function (s) {
+        return key({ act: 'sp', id: s.id, k1: s.k, k2: s.from ? 'desde +$' + s.from : 'a cotizar', on: S.special.has(s.id), full: s.name + ': ' + (s.from ? 'desde +$' + s.from + ' por video, el precio final se confirma al ver el material.' : 'se cotiza según el material.') });
+      }).join('') + '</div>';
+    } else if (S.step === 4) {
+      h += '<div class="grid" style="--cols:2">' +
+        key({ act: 'pay', id: 'split', k1: '50% / 50%', k2: 'Al iniciar y al entregar', on: S.pay === 'split' || S.monthly, dis: S.monthly, full: 'Pagas la mitad al aceptar el proyecto y la otra mitad al recibir el video final.' }) +
+        key({ act: 'pay', id: 'full', k1: 'Todo adelantado', k2: P.pagoCompletoPct + '% de descuento', on: S.pay === 'full' && !S.monthly, dis: S.monthly, full: 'Pago completo al aceptar el proyecto, con ' + P.pagoCompletoPct + '% de descuento.' }) + '</div>';
+      if (S.monthly) h += '<p class="status">El paquete mensual se paga por adelantado al inicio del mes.</p>';
+      h += '<p class="status">Medios de pago: transferencia bancaria, PayPal, Yape/Plin, Meru o USDT (Binance o Coinbase).</p>';
+    } else {
+      h += '<div class="fld"><label for="cli-nombre">Tu nombre (opcional)</label><input id="cli-nombre" type="text" maxlength="60" autocomplete="name" value="' + esc(S.nombre) + '"></div>' +
+        '<div class="fld"><label for="cli-nota">Nota para ' + esc(P.nombreCorto) + ' (opcional)</label><textarea id="cli-nota" rows="3" maxlength="400" placeholder="Ej.: quiero videos con un estilo parecido a esta cuenta de TikTok">' + esc(S.nota) + '</textarea></div>' +
+        '<a class="key accent" id="wa" href="' + esc(waUrl()) + '" target="_blank" rel="noopener"><span class="k1">Enviar por WhatsApp</span><span class="k2">Se abre el chat con tu cotización escrita</span></a>' +
+        key({ act: 'copy', k1: 'Copiar resumen', k2: 'Para pegarlo donde quieras' }) +
+        '<p class="status" id="status" role="status"></p>' +
+        '<details id="det"><summary>Ver resumen en texto</summary><textarea id="ta" readonly rows="10" aria-label="Resumen en texto">' + esc(lastText) + '</textarea></details>' +
+        '<div class="fld"><label for="fx">Ver en soles: S/ por US$ (opcional)</label><input id="fx" class="mono" type="text" inputmode="decimal" placeholder="Escribe el del día" autocomplete="off" value="' + (S.fx ? S.fx : '') + '"></div>' +
+        key({ act: 'reset', k1: 'Empezar de nuevo', cls: 'ghost' });
+    }
+    return h;
+  }
+
+  function renderTabs() {
+    $('#tabs').innerHTML = STEPS.map(function (n, i) {
+      var cur = S.step === i + 1;
+      return '<button type="button" class="tab' + (S.step > i + 1 ? ' done' : '') + '" data-act="go" data-id="' + (i + 1) + '"' + (cur ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b>' + n + '</button>';
+    }).join('');
+  }
+  function renderNav() {
+    var h = '';
+    if (S.step > 1) h += key({ act: 'prev', k1: 'Atrás', cls: 'ghost' });
+    if (S.step < LAST) h += key({ act: 'next', k1: S.step === LAST - 1 ? '=  Ver resumen' : 'Siguiente', cls: 'accent' + (S.step === 1 ? ' only' : '') });
+    else h = key({ act: 'prev', k1: 'Atrás', cls: 'ghost only' });
+    $('#nav').innerHTML = h;
+  }
+
+  function renderDisplay(c) {
+    $('#d-label').textContent = c.special ? 'Total desde' : 'Total estimado';
+    $('#d-total').textContent = money(c.total);
+    $('#d-tape').textContent = c.q + ' × ' + c.plan.name + ' · ' + fmt().label.toLowerCase() + (c.lines.length > 1 ? ' + ' + (c.lines.length - 1) + (c.lines.length === 2 ? ' ajuste' : ' ajustes') : '');
+    $('#d-sol').textContent = S.fx > 0 ? '≈ S/ ' + (c.total * S.fx).toFixed(2) : '';
+    $('#t-lines').innerHTML = c.lines.map(function (l) {
+      return '<li><span>' + esc(l.label) + '</span><span class="amt' + (l.cls ? ' ' + l.cls : '') + '">' + (l.amt < 0 ? neg(l.amt) : money(l.amt)) + '</span></li>';
+    }).join('');
+    $('#t-pay').textContent = payText(c);
+    $('#t-days').textContent = daysText(c);
+    var n = '';
+    if (c.special) n += '<p class="note">Incluye proyectos especiales. Los valores "desde" son una referencia y el precio final se confirma después de revisar el material.</p>';
+    if (c.quote.length) n += '<p class="note">A cotizar, no suma al total: ' + esc(c.quote.join(', ')) + '.</p>';
+    $('#t-notes').innerHTML = n;
+  }
+
+  function refreshText() {
+    lastText = summaryText(compute());
+    var ta = $('#ta'); if (ta) ta.value = lastText;
+    var wa = $('#wa'); if (wa) wa.href = waUrl();
+  }
+
+  function render() {
+    if (qty() < minPack && S.monthly) S.monthly = false;
+    var c = compute();
+    lastText = summaryText(c);
+    var a = document.activeElement, fk = a && a.dataset && a.dataset.act ? a.dataset.act + '|' + (a.dataset.id || '') : '';
+    renderDisplay(c);
+    renderTabs();
+    $('#hint').textContent = S.hint || DEFAULT_HINT[S.step - 1];
+    $('#pad').innerHTML = padHtml(c);
+    renderNav();
+    if (fk) {
+      var all = document.querySelectorAll('button[data-act]');
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].dataset.act + '|' + (all[i].dataset.id || '') === fk && !all[i].disabled) { all[i].focus(); break; }
+      }
+    }
+  }
+
+  function toggle(set, id) { if (set.has(id)) set.delete(id); else set.add(id); }
+  function goto_(n) { S.step = Math.min(LAST, Math.max(1, n)); S.hint = ''; if (S.step === 2) S.isFresh = true; }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b || b.disabled) return;
+    var act = b.dataset.act, id = b.dataset.id;
+    if (b.dataset.full) S.hint = b.dataset.full;
+    if (act === 'copy') {
+      var st = $('#status');
+      var done = function () { st.textContent = 'Resumen copiado. Pégalo en un mensaje para ' + P.nombreCorto + '.'; };
+      var fail = function () { $('#det').open = true; var ta = $('#ta'); ta.focus(); ta.select(); st.textContent = 'No pude copiar solo. El texto quedó seleccionado: cópialo con Ctrl+C o mantén presionado.'; };
+      try { navigator.clipboard.writeText(lastText).then(done, fail); } catch (err) { fail(); }
+      return;
+    }
+    if (act === 'go') goto_(parseInt(id, 10));
+    else if (act === 'next') goto_(S.step + 1);
+    else if (act === 'prev') goto_(S.step - 1);
+    else if (act === 'fmt') { if (S.format !== id) { S.format = id; S.plan = FORMATS[id].recomendado; S.extras.clear(); } }
+    else if (act === 'plan') S.plan = id;
+    else if (act === 'digit') {
+      var next = S.isFresh ? id : (S.qtyStr === '0' ? id : S.qtyStr + id);
+      if (parseInt(next, 10) <= 200) { S.qtyStr = String(parseInt(next, 10)); S.isFresh = false; }
+    }
+    else if (act === 'clear') { S.qtyStr = '1'; S.isFresh = true; }
+    else if (act === 'back') { S.qtyStr = S.qtyStr.slice(0, -1); if (!S.qtyStr) { S.qtyStr = '1'; S.isFresh = true; } }
+    else if (act === 'monthly') S.monthly = !S.monthly;
+    else if (act === 'raw') S.raw = parseInt(id, 10);
+    else if (act === 'hplus') S.hours = Math.min(24, S.hours + 1);
+    else if (act === 'hminus') S.hours = Math.max(1.5, S.hours - 1);
+    else if (act === 'extra') toggle(S.extras, id);
+    else if (act === 'svc') S[id] = !S[id];
+    else if (act === 'sp') toggle(S.special, id);
+    else if (act === 'pay') S.pay = id;
+    else if (act === 'reset') { S = fresh(); }
+    render();
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'fx') {
+      var v = parseFloat(String(t.value).replace(',', '.'));
+      S.fx = v > 0 && v < 100 ? v : 0;
+      renderDisplay(compute());
+    } else if (t.id === 'cli-nombre') { S.nombre = t.value; refreshText(); }
+    else if (t.id === 'cli-nota') { S.nota = t.value; refreshText(); }
+  });
+
+  $('#fine').textContent = 'Precios en dólares (USD). Es un estimado referencial: el precio final se confirma después de revisar tu material. Cada video incluye ' + P.revisionesIncluidas + ' revisiones gratis; las adicionales cuestan $' + P.revisionExtra + ' cada una. Los cambios menores pedidos dentro de las 24 horas posteriores a la entrega final son gratis.';
+
+  window.__calc = { state: function () { return S; }, total: function () { return compute().total; } };
+  function ser() { return Object.assign({}, S, { extras: Array.from(S.extras), special: Array.from(S.special) }); }
+  function start(d) {
+    if (d && d.step) {
+      S = Object.assign(fresh(), d, { extras: new Set(d.extras || []), special: new Set(d.special || []) });
+      S.step = Math.min(LAST, Math.max(1, S.step));
+      if (!FORMATS[S.format]) S = fresh();
+    }
+    render();
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(ser);
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+
+</body>
+</html>
