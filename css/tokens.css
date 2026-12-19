@@ -1,0 +1,66 @@
+/* ==========================================================================
+   tokens.css: colores y tipografías.
+   Si quieres cambiar el aspecto (colores, fuentes), este es el archivo.
+   - El primer bloque :root son los colores del modo claro.
+   - Los otros dos bloques son los mismos colores para el modo oscuro.
+   Cambia un color en los tres sitios para que se vea bien en ambos modos.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --bg: #E7ECEF;
+  --body: #F6F8F9;
+  --key: #FFFFFF;
+  --key-edge: #C3CED5;
+  --ink: #12202A;
+  --muted: #55666F;
+  --line: #D3DCE2;
+  --accent: #00707A;
+  --on-accent: #FFFFFF;
+  --accent-soft: #D9EEF0;
+  --note: #7F4B00;
+  --note-soft: #FAEFD9;
+  --lcd-bg: #10222A;
+  --lcd-ink: #9BF0F5;
+  --lcd-dim: #7CAEB5;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A1116;
+    --body: #131D25;
+    --key: #1C2A35;
+    --key-edge: #070C10;
+    --ink: #E6EDF2;
+    --muted: #93A5B1;
+    --line: #263541;
+    --accent: #47C2CB;
+    --on-accent: #05181B;
+    --accent-soft: #123039;
+    --note: #E8B866;
+    --note-soft: #2E2412;
+    --lcd-bg: #070F13;
+    --lcd-ink: #8DEAF0;
+    --lcd-dim: #6FA3AA;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A1116;
+  --body: #131D25;
+  --key: #1C2A35;
+  --key-edge: #070C10;
+  --ink: #E6EDF2;
+  --muted: #93A5B1;
+  --line: #263541;
+  --accent: #47C2CB;
+  --on-accent: #05181B;
+  --accent-soft: #123039;
+  --note: #E8B866;
+  --note-soft: #2E2412;
+  --lcd-bg: #070F13;
+  --lcd-ink: #8DEAF0;
+  --lcd-dim: #6FA3AA;
+  color-scheme: dark;
+}
