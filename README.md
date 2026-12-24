@@ -6,6 +6,10 @@ Calculadora web para que los clientes armen su cotización de edición de video.
 
 ```
 index.html        La estructura de la página (qué cajas hay)
+favicon.svg       Ícono de la pestaña (laptop con calculadora). Editable con cualquier editor de texto
+favicon.ico       Respaldo para navegadores antiguos
+favicon-32.png    Respaldo en PNG
+apple-touch-icon.png  Ícono si alguien guarda la página en la pantalla de inicio del iPhone
 css/
   tokens.css      Colores y tipografías (modo claro y oscuro)
   styles.css      Diseño: pantalla, teclas, cinta, distribución
